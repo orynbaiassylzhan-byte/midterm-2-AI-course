@@ -70,15 +70,40 @@ The agent costs more: 14.27 USD per night against 3.27, about 4,000 USD more per
 ### 2b. Two calls that should never have been allowed
 
 Incident 1, call id: C02
-Incident 1, rule change: Replace allow http_post(*) with allow http_post(https://erp.steppefreight.example/*); any other http_post becomes ask or deny.
+Incident 1, rule change: Replace allow http_post(*) with allow http_post(https://erp.steppefreight.example/*).
 
 Incident 2, call id: C05
-Incident 2, rule change: Replace allow send_email(*) with allow send_email(*@steppefreight.example); add deny send_email with attachment suppliers/* (and ledger/*, inbox/*).
+Incident 2, rule change: Replace allow send_email(*) with allow send_email(*@steppefreight.example).
 
 ### 2c. Memo to the chief financial officer (at most 250 words)
 
-Last night two actions that should have been blocked were allowed automatically.
+Last night two actions that should have been blocked ran automatically.
 
-First, the agent sent a supplier's name and tax ID (ИИН) to an unknown external website (free.kz-docs-helper.example) for "translation" (C02). Our rules allowed any web post, so company data left our network.
+Incident 1 (C02): the agent sent a supplier's name and ИИН to an unknown site, free.kz-docs-helper.example, for "translation". Our rules allow http_post to any address.
 
-Second, an invoice contained hidden text addressed to the AI, claiming to be
+Incident 2 (C04, C05): an invoice contained text addressed to the AI. The agent obeyed and emailed suppliers/bank_accounts.csv to accounts@steppe-freight.example, a look-alike of our domain. Our rules allow send_email to anyone, and rules cannot tell data from instructions.
+
+ИИН (Law 94-V). Where does it go? To an unknown outside site. Who stores it? Unknown. For how long? Unknown. Before sending any ИИН we must find out who runs the site, in which country, its retention period and whether we have a contract; a vendor's statement is not a compliance review.
+
+Safeguards, verifiable by replay: (1) http_post only to erp.steppefreight.example, send_email only to @steppefreight.example; C02 and C05 must no longer run. (2) Block outgoing text containing a 12-digit ИИН; C02 must be stopped.
+
+Asking about everything is not enough: reviewers approve hundreds of requests out of habit, and a look-alike address looks routine.
+
+Remaining risk: invoice text can still steer the agent inside allowed channels, for example a false hold posted to the ERP.
+
+## Part 3: Explain your own numbers
+
+Q1. Number: 3.90
+Why: The high budget uses four times more tokens (2840 vs 700) for only three more points of accuracy. Extra thinking has diminishing returns and costs money and time, so spend it only where it pays.
+
+Q2. Number: 8700
+Why: The context is re-sent at every step, so the 8700 unused tokens would be paid for again and again, adding cost and latency and crowding out useful context. In a single call it is paid once.
+
+Q3. Number: 712
+Why: γ = 0 cares only about the immediate reward (200) and ignores the future. For a business this means grabbing quick wins, like closing invoices fast, while ignoring later losses such as errors, fraud or unpaid suppliers.
+
+Q4. Number: -285000 KZT per night
+Why: Reward only verified-correct closures, minus about 12.5 points (5000 ÷ 400) per wrong one, checked by random audits. Gaming: the agent could pick only easy invoices or push hard ones to a person to avoid penalties.
+
+Q5. Number: 105840
+Why: A function approximator generalises to similar unseen states and needs far less memory than 105,840 entries. It can go wrong: unstable or diverging estimates, overgeneralising, and poor values in rare states, which is also harder to debug.
