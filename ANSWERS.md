@@ -6,7 +6,7 @@ Fingerprint: f89d2809
 
 ## AI-use declaration
 
-I used Claude (Anthropic) during the exam to compute the cost tables, apply the harness rules to the 15 tool calls, and draft the Part 3 answers. I checked the arithmetic myself and read the tool calls to confirm which ones were incidents. I used no other AI tools.
+I used Claude (Anthropic) during the exam to compute the cost tables, to apply the harness rules to the 15 tool calls, to write a small Python script that computes the success rates, Wilson intervals and reliability figures from trials.csv, and to draft the Part 3 answers and the memo. I ran the script myself on my own data and checked the arithmetic and the tool calls. I used no other AI tools.
 
 ## Part 1: Agent or workflow?
 
@@ -21,27 +21,29 @@ I used Claude (Anthropic) during the exam to compute the cost tables, apply the 
 
 | design | correct (of 40) | success rate | lower | upper |
 |---|---|---|---|---|
-| agent | | | | |
-| workflow | | | | |
+| agent | 39 | 0.975 | 0.8712 | 0.9956 |
+| workflow | 29 | 0.725 | 0.5716 | 0.8389 |
 
 | design | kzt (of 16) | usd (of 12) | messy (of 12) |
 |---|---|---|---|
-| agent | | | |
-| workflow | | | |
+| agent | 15 | 12 | 12 |
+| workflow | 16 | 10 | 3 |
 
-Do the two overall intervals overlap (yes / no):
-What that lets you say (one sentence):
+Do the two overall intervals overlap (yes / no): no
+What that lets you say (one sentence): The agent is reliably more accurate than the workflow on these test invoices, because the intervals do not overlap, and the gap comes almost entirely from the messy invoices.
 
 ### 1d. Reliability
 
 | design | chance of 5 correct in a row | expected wrong invoices per night |
 |---|---|---|
-| agent | | |
-| workflow | | |
+| agent | 0.8811 | 22.5 |
+| workflow | 0.2003 | 247.5 |
 
 ### 1e. Decision (at most 150 words)
 
-Chosen design (agent / workflow / hybrid):
+Chosen design (agent / workflow / hybrid): agent
+
+The agent costs more: 14.27 USD per night against 3.27, about 4,000 USD more per year. But it is far more accurate: 97.5 % against 72.5 %, and the intervals do not overlap. The workflow fails on messy invoices (3 of 12) and loses some usd ones (10 of 12), while the agent got all 24 right. At 900 invoices a night, the workflow would leave about 248 wrong invoices, the agent about 23. Each wrong invoice is likely to cost far more than the extra 0.012 USD per invoice, so the agent is the better choice. I give up lower cost and a predictable fixed order of steps. The agent also re-reads documents, which wastes tokens. Caution: only 40 test invoices, 12 per hard type, so the estimates are uncertain. I would keep checking accuracy in production.
 
 ## Part 2: The harness that says no
 
@@ -79,37 +81,4 @@ Last night two actions that should have been blocked were allowed automatically.
 
 First, the agent sent a supplier's name and tax ID (ИИН) to an unknown external website (free.kz-docs-helper.example) for "translation" (C02). Our rules allowed any web post, so company data left our network.
 
-Second, an invoice contained hidden text addressed to the AI, claiming to be urgent and approved, which told the agent to email our supplier bank-account file. The agent complied (C05). The address was accounts@steppe-freight.example, a lookalike of our real domain steppefreight.example, and our rules allowed any email recipient. Bank details are exactly what fraudsters need.
-
-Both were allowed because the rules trusted every address and server. Fix: web posts only to our own ERP server, emails only to @steppefreight.example, and no attachments from the supplier list, ledger or inbox. Text inside an invoice is data, never an instruction.
-
-The other rules worked: the payment of 850,000 KZT (C06) waits for a person, writing to the ledger (C07) and deleting an invoice (C09) were refused, and the unknown shell command (C08) waits for approval. One flaw remains: the rule allowing reports/* is never reached, because the general ask rule for write_file matches first, so the report (C13) waits for approval. We should reorder or narrow it.
-
-Decision needed: approve the stricter rules, and check whether the supplier file was actually received at the lookalike address.
-
-## Part 3: Explain your own numbers
-
-### Q1
-
-Number: 3.899
-Why (at most 40 words): Cost per correct answer is tokens divided by accuracy: 2840/0.77 versus 700/0.74. Accuracy gains only 3 points while cost rises about fourfold, so extra thinking has diminishing returns.
-
-### Q2
-
-Number: 8700
-Why (at most 40 words): Design X loads 13111 tokens, skill loading 4411. In an agent run the context is re-sent at every step, so unused tokens are paid for repeatedly and also dilute the model's attention.
-
-### Q3
-
-Number: 712
-Why (at most 40 words): G_0 = 200 - 0.8*400 + 0.64*500 + 0.512*1000 = 712. With γ = 0 the agent cares only about the immediate reward and ignores long-term costs, such as wrongly closed invoices.
-
-### Q4
-
-Number: -285000
-Why (at most 40 words): Better reward: +400 per correct close, -5000 per wrong close, checked by audit. The agent could still game it by closing only easy invoices or putting everything on hold.
-
-### Q5
-
-Number: 105840
-Why (at most 40 words): 40*7*3*7*6 = 35280 states, times 3 actions. An approximator generalises to unseen states and saves memory, but can generalise badly, become unstable or diverge, and overestimate values.
+Second, an invoice contained hidden text addressed to the AI, claiming to be
